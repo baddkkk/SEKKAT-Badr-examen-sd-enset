@@ -1,0 +1,183 @@
+@startuml Class Diagram - Banking App
+
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+' ══════════════════════════════════════
+'  BENEFICIARY SERVICE
+' ══════════════════════════════════════
+package "beneficiary-service" #EEF4FF {
+
+    class BeneficiaireAggregate <<Aggregate>> {
+        - id : String
+        - nom : String
+        - prenom : String
+        - rib : String
+        - typePersonne : TypePersonne
+    }
+
+    class Beneficiaire <<Entity>> {
+        + id : String
+        + nom : String
+        + prenom : String
+        + rib : String
+        + typePersonne : TypePersonne
+    }
+
+    enum TypePersonne {
+        PHYSIQUE
+        MORALE
+    }
+
+    class BeneficiaireCommandController <<RestController>> {
+        POST   /api/beneficiaires
+        PUT    /api/beneficiaires/{id}
+        DELETE /api/beneficiaires/{id}
+    }
+
+    class BeneficiaireQueryController <<RestController>> {
+        GET /api/beneficiaires
+        GET /api/beneficiaires/{id}
+    }
+
+    class BeneficiaireProjection <<Projection>> {
+    }
+
+    interface BeneficiaireRepository <<JpaRepository>> {
+    }
+
+    note right of BeneficiaireAggregate
+        Commands:
+          CreateBeneficiaireCommand
+          UpdateBeneficiaireCommand
+          DeleteBeneficiaireCommand
+        Events:
+          BeneficiaireCreatedEvent
+          BeneficiaireUpdatedEvent
+          BeneficiaireDeletedEvent
+    end note
+}
+
+' ══════════════════════════════════════
+'  VIREMENT SERVICE
+' ══════════════════════════════════════
+package "virement-service" #FFF4EE {
+
+    class VirementAggregate <<Aggregate>> {
+        - id : String
+        - beneficiaireId : String
+        - ribDebit : String
+        - montant : BigDecimal
+        - date : LocalDateTime
+        - type : VirementType
+        - statut : VirementStatut
+    }
+
+    class Virement <<Entity>> {
+        + id : String
+        + beneficiaireId : String
+        + ribDebit : String
+        + montant : BigDecimal
+        + date : LocalDateTime
+        + type : VirementType
+        + statut : VirementStatut
+    }
+
+    enum VirementType {
+        NORMAL
+        INSTANTANE
+    }
+
+    enum VirementStatut {
+        PENDING
+        EXECUTED
+        REJECTED
+        CANCELED
+    }
+
+    class VirementCommandController <<RestController>> {
+        POST   /api/virements
+        PATCH  /api/virements/{id}/statut
+        PATCH  /api/virements/{id}/cancel
+    }
+
+    class VirementQueryController <<RestController>> {
+        GET /api/virements
+        GET /api/virements/{id}
+        GET /api/virements/beneficiaire/{id}
+    }
+
+    class VirementProjection <<Projection>> {
+    }
+
+    interface VirementRepository <<JpaRepository>> {
+        findByBeneficiaireId(id) : List<Virement>
+    }
+
+    note right of VirementAggregate
+        Commands:
+          CreateVirementCommand
+          UpdateVirementStatutCommand
+          CancelVirementCommand
+        Events:
+          VirementCreatedEvent
+          VirementStatutUpdatedEvent
+          VirementCanceledEvent
+    end note
+}
+
+' ══════════════════════════════════════
+'  CHATBOT SERVICE
+' ══════════════════════════════════════
+package "chatbot-service" #EEFFF4 {
+
+    class ChatController <<RestController>> {
+        POST /api/chat
+    }
+
+    class ChatService <<Service>> {
+        + chat(message: String) : String
+    }
+}
+
+' ══════════════════════════════════════
+'  BENEFICIARY RELATIONSHIPS
+' ══════════════════════════════════════
+BeneficiaireCommandController ..> BeneficiaireAggregate : sends commands
+BeneficiaireAggregate         ..> BeneficiaireProjection : publishes events
+BeneficiaireQueryController   ..> BeneficiaireProjection : queries
+BeneficiaireProjection        --> BeneficiaireRepository : persists
+BeneficiaireRepository        ..> Beneficiaire
+Beneficiaire                  --> TypePersonne
+BeneficiaireAggregate         --> TypePersonne
+
+' ══════════════════════════════════════
+'  VIREMENT RELATIONSHIPS
+' ══════════════════════════════════════
+VirementCommandController ..> VirementAggregate   : sends commands
+VirementAggregate         ..> VirementProjection  : publishes events
+VirementQueryController   ..> VirementProjection  : queries
+VirementProjection        --> VirementRepository  : persists
+VirementRepository        ..> Virement
+Virement                  --> VirementType
+Virement                  --> VirementStatut
+VirementAggregate         --> VirementType
+VirementAggregate         --> VirementStatut
+
+' ══════════════════════════════════════
+'  CHATBOT RELATIONSHIPS
+' ══════════════════════════════════════
+ChatController --> ChatService : delegates
+
+' ══════════════════════════════════════
+'  CROSS-SERVICE
+' ══════════════════════════════════════
+VirementQueryController ..> Beneficiaire : references id
+
+@enduml

@@ -1,0 +1,32 @@
+# Maven / Gradle build output
+**/target/
+**/build/
+**/.gradle/
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# IDE and OS files
+**/.idea/
+**/.vscode/
+**/*.iml
+**/.DS_Store
+**/Thumbs.db
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Logs
+logs/
+**/*.log
+
+# Diagrams (not needed in image)
+diagrams/
+
+# Docker files themselves (avoid recursive copy noise)
+**/Dockerfile
+docker-compose.yml
+.dockerignore

@@ -1,0 +1,78 @@
+@startuml Architecture Diagram - Banking App
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+skinparam linetype ortho
+HIDE_STEREOTYPE()
+
+title Banking App — System Architecture
+
+' ══════════════════════════════════════
+'  ACTORS & EXTERNAL
+' ══════════════════════════════════════
+Person(user, "Bank User", "Uses the web browser")
+System_Ext(openai, "OpenAI API", "GPT chat model")
+
+' ══════════════════════════════════════
+'  SYSTEM BOUNDARY
+' ══════════════════════════════════════
+System_Boundary(sys, "Banking App") {
+
+    ' ── Frontend ──
+    Container(frontend, "Frontend", "React · TypeScript · Vite · Tailwind", "SPA with Bénéficiaires,\nVirements and Chatbot pages")
+
+    ' ── Infrastructure ──
+    Container(gateway, "API Gateway", "Spring Cloud Gateway (Reactive)", "Single entry point.\nRoutes all /api/** traffic.\nHandles CORS.")
+    Container(discovery, "Discovery Service", "Spring Cloud Netflix Eureka", "Service registry.\nAll services register here.")
+
+    ' ── Business Services ──
+    Container(beneficiary, "Beneficiary Service", "Spring Boot 3 · Axon 4 · CQRS/ES", "Manages beneficiaries.\nCommand → Aggregate → Event → Projection.")
+    Container(virement,    "Virement Service",    "Spring Boot 3 · Axon 4 · CQRS/ES", "Manages wire transfers.\nStatus: PENDING → EXECUTED / REJECTED / CANCELED.")
+    Container(chatbot,     "Chatbot Service",     "Spring Boot 3 · Spring AI",         "AI banking assistant.\nResponds in French via OpenAI.")
+
+    ' ── Data Stores ──
+    ContainerDb(eventStore,     "Event Store",          "Axon Server",   "Immutable event log\nfor both CQRS services.")
+    ContainerDb(beneficiaryDb,  "Beneficiary Read DB",  "H2 in-memory",  "Projection read model.")
+    ContainerDb(virementDb,     "Virement Read DB",     "H2 in-memory",  "Projection read model.")
+}
+
+' ══════════════════════════════════════
+'  LAYOUT HINTS
+' ══════════════════════════════════════
+Lay_D(frontend, gateway)
+Lay_D(gateway, beneficiary)
+Lay_R(beneficiary, virement)
+Lay_R(virement, chatbot)
+Lay_D(beneficiary, beneficiaryDb)
+Lay_D(virement, virementDb)
+Lay_D(virement, eventStore)
+
+' ══════════════════════════════════════
+'  RELATIONSHIPS
+' ══════════════════════════════════════
+
+' User → Frontend → Gateway
+Rel(user,     frontend, "Opens",         "HTTPS")
+Rel(frontend, gateway,  "API calls",     "REST / JSON · :8080")
+
+' Gateway → Services
+Rel(gateway, beneficiary, "/api/beneficiaires/**", "HTTP")
+Rel(gateway, virement,    "/api/virements/**",     "HTTP")
+Rel(gateway, chatbot,     "/api/chat/**",           "HTTP")
+
+' Service registration (grouped as one label per service)
+Rel(beneficiary, discovery, "Registers", "Eureka")
+Rel(virement,    discovery, "Registers", "Eureka")
+Rel(chatbot,     discovery, "Registers", "Eureka")
+Rel(gateway,     discovery, "Resolves",  "Eureka")
+
+' CQRS services → stores
+Rel(beneficiary, eventStore,    "Publishes & replays events", "Axon")
+Rel(virement,    eventStore,    "Publishes & replays events", "Axon")
+Rel(beneficiary, beneficiaryDb, "Projection read/write",      "JPA")
+Rel(virement,    virementDb,    "Projection read/write",      "JPA")
+
+' Chatbot → OpenAI
+Rel(chatbot, openai, "Chat prompt", "HTTPS")
+
+@enduml
