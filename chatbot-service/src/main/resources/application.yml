@@ -10,18 +10,6 @@ spring:
       chat:
         options:
           model: gpt-4o
-    mcp:
-      server:
-        name: banking-mcp-server
-        version: 1.0.0
-
-axon:
-  axonserver:
-    servers: localhost:8124
-  serializer:
-    general: jackson
-    events: jackson
-    messages: jackson
 
 eureka:
   client:

@@ -9,5 +9,4 @@ public class VirementServiceApplication {
     public static void main(String[] args) {
         SpringApplication.run(VirementServiceApplication.class, args);
     }
-
 }

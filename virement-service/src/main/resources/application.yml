@@ -21,11 +21,15 @@ spring:
 
 axon:
   axonserver:
-    servers: localhost:8124
+    enabled: false
   serializer:
     general: jackson
     events: jackson
     messages: jackson
+  eventhandling:
+    processors:
+      net.badr.virementservice.projection:
+        mode: subscribing
 
 eureka:
   client:
